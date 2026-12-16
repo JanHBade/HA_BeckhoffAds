@@ -53,6 +53,7 @@ async def async_setup_entry(
         BeckhoffAdsSensor(coordinator, entry, name, plc_type)
         for name, plc_type in symbols.items()
         if plc_type.rsplit(".", 1)[-1].upper() != "BOOL"
+        and name not in coordinator.writable_symbols
     )
 
 

@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit einem Beckhoff-ADS-Ziel verbinden",
+        "description": "Geben Sie die Zieladresse und den ADS-Port der PLC-Runtime ein.",
+        "data": {
+          "host": "Ziel-IP-Adresse oder Hostname",
+          "ams_net_id": "Ziel-AMS-Net-ID",
+          "port": "ADS-Port der PLC-Runtime"
+        }
+      },
+      "symbols": {
+        "title": "PLC-Symbole auswählen",
+        "description": "Wählen Sie die bereitzustellenden Symbole aus. Nur ausdrücklich freigegebene Symbole können PLC-Werte ändern.",
+        "data": {
+          "symbols": "PLC-Symbole",
+          "writable_symbols": "Schreibzugriff für diese PLC-Symbole erlauben"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Dieses Beckhoff-ADS-Ziel ist bereits eingerichtet."
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum ADS-Ziel oder Laden der Symbole fehlgeschlagen. Prüfen Sie Adresse, AMS-Net-ID, Port und ADS-Route.",
+      "no_symbols_found": "Das Ziel hat geantwortet, aber es wurden keine unterstützten skalaren Symbole gefunden.",
+      "no_symbols_selected": "Wählen Sie mindestens ein PLC-Symbol aus.",
+      "invalid_writable_symbols": "Nur BOOL- und numerische Symbole können beschreibbar sein.",
+      "writable_symbols_must_be_selected": "Beschreibbare Symbole müssen auch als PLC-Symbole ausgewählt sein."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Beckhoff-ADS-Verbindung",
+        "data": {
+          "host": "Ziel-IP-Adresse oder Hostname",
+          "ams_net_id": "Ziel-AMS-Net-ID",
+          "port": "ADS-Port der PLC-Runtime",
+          "scan_interval": "Abfrageintervall (Sekunden)"
+        }
+      },
+      "symbols": {
+        "title": "PLC-Symbole auswählen",
+        "description": "Wählen Sie die bereitzustellenden Symbole aus. Nur ausdrücklich freigegebene Symbole können PLC-Werte ändern.",
+        "data": {
+          "symbols": "PLC-Symbole",
+          "writable_symbols": "Schreibzugriff für diese PLC-Symbole erlauben"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum ADS-Ziel oder Laden der Symbole fehlgeschlagen. Prüfen Sie Adresse, AMS-Net-ID, Port und ADS-Route.",
+      "no_symbols_found": "Das Ziel hat geantwortet, aber es wurden keine unterstützten skalaren Symbole gefunden.",
+      "no_symbols_selected": "Wählen Sie mindestens ein PLC-Symbol aus.",
+      "invalid_writable_symbols": "Nur BOOL- und numerische Symbole können beschreibbar sein.",
+      "writable_symbols_must_be_selected": "Beschreibbare Symbole müssen auch als PLC-Symbole ausgewählt sein."
+    }
+  }
+}

@@ -12,10 +12,12 @@ from .const import (
     CONF_AMS_NET_ID,
     CONF_SCAN_INTERVAL,
     CONF_SYMBOLS,
+    CONF_WRITABLE_SYMBOLS,
     DEFAULT_ADS_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
+from .plc_types import is_supported_scalar_type, is_writable_type
 
 
 class BeckhoffAdsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -71,8 +73,17 @@ class BeckhoffAdsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             selected_symbols = user_input.get(CONF_SYMBOLS, [])
+            writable_symbols = user_input.get(CONF_WRITABLE_SYMBOLS, [])
             if not selected_symbols:
                 errors["base"] = "no_symbols_selected"
+            elif not set(writable_symbols).issubset(selected_symbols):
+                errors["base"] = "writable_symbols_must_be_selected"
+            elif any(
+                name not in self._available_symbols
+                or not is_writable_type(self._available_symbols[name])
+                for name in writable_symbols
+            ):
+                errors["base"] = "invalid_writable_symbols"
             else:
                 symbols = {
                     name: self._available_symbols[name]
@@ -82,11 +93,17 @@ class BeckhoffAdsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_create_entry(
                     title=f"Beckhoff ADS ({self._config_data[CONF_HOST]})",
                     data={**self._config_data, CONF_SYMBOLS: symbols},
+                    options={CONF_WRITABLE_SYMBOLS: writable_symbols},
                 )
 
         options = [
             {"value": name, "label": f"{name} ({plc_type})"}
             for name, plc_type in self._available_symbols.items()
+        ]
+        writable_options = [
+            {"value": name, "label": f"{name} ({plc_type})"}
+            for name, plc_type in self._available_symbols.items()
+            if is_writable_type(plc_type)
         ]
         schema = vol.Schema(
             {
@@ -96,7 +113,16 @@ class BeckhoffAdsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         multiple=True,
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
-                )
+                ),
+                vol.Required(CONF_WRITABLE_SYMBOLS, default=[]): (
+                    selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=writable_options,
+                            multiple=True,
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                ),
             }
         )
         return self.async_show_form(
@@ -170,8 +196,17 @@ class BeckhoffAdsOptionsFlow(config_entries.OptionsFlow):
         errors = {}
         if user_input is not None:
             selected_symbols = user_input.get(CONF_SYMBOLS, [])
+            writable_symbols = user_input.get(CONF_WRITABLE_SYMBOLS, [])
             if not selected_symbols:
                 errors["base"] = "no_symbols_selected"
+            elif not set(writable_symbols).issubset(selected_symbols):
+                errors["base"] = "writable_symbols_must_be_selected"
+            elif any(
+                name not in self._available_symbols
+                or not is_writable_type(self._available_symbols[name])
+                for name in writable_symbols
+            ):
+                errors["base"] = "invalid_writable_symbols"
             else:
                 symbols = {
                     name: self._available_symbols[name]
@@ -180,7 +215,11 @@ class BeckhoffAdsOptionsFlow(config_entries.OptionsFlow):
                 }
                 return self.async_create_entry(
                     title="",
-                    data={**self._pending_options, CONF_SYMBOLS: symbols},
+                    data={
+                        **self._pending_options,
+                        CONF_SYMBOLS: symbols,
+                        CONF_WRITABLE_SYMBOLS: writable_symbols,
+                    },
                 )
 
         current_options = {
@@ -191,9 +230,23 @@ class BeckhoffAdsOptionsFlow(config_entries.OptionsFlow):
         selected_by_default = [
             name for name in current_symbols if name in self._available_symbols
         ]
+        current_writable_symbols = current_options.get(
+            CONF_WRITABLE_SYMBOLS, []
+        )
+        writable_by_default = [
+            name
+            for name in current_writable_symbols
+            if name in selected_by_default
+            and is_writable_type(self._available_symbols[name])
+        ]
         options = [
             {"value": name, "label": f"{name} ({plc_type})"}
             for name, plc_type in self._available_symbols.items()
+        ]
+        writable_options = [
+            {"value": name, "label": f"{name} ({plc_type})"}
+            for name, plc_type in self._available_symbols.items()
+            if is_writable_type(plc_type)
         ]
         schema = vol.Schema(
             {
@@ -206,7 +259,17 @@ class BeckhoffAdsOptionsFlow(config_entries.OptionsFlow):
                         multiple=True,
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
-                )
+                ),
+                vol.Required(
+                    CONF_WRITABLE_SYMBOLS,
+                    default=writable_by_default,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=writable_options,
+                        multiple=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
             }
         )
         return self.async_show_form(
@@ -224,37 +287,11 @@ def _get_supported_symbols(
     host: str, ams_net_id: str, port: int
 ) -> list[tuple[str, str]]:
     """Return supported scalar symbols and their PLC types from the target."""
-    supported_types = {
-        "BOOL",
-        "BYTE",
-        "SINT",
-        "USINT",
-        "WORD",
-        "INT",
-        "UINT",
-        "DWORD",
-        "DINT",
-        "UDINT",
-        "LWORD",
-        "LINT",
-        "ULINT",
-        "REAL",
-        "LREAL",
-        "STRING",
-        "WSTRING",
-    }
     with pyads.Connection(ams_net_id, port, ip_address=host) as plc:
         symbols = plc.get_all_symbols()
 
     result = []
     for symbol in symbols:
-        plc_type = symbol.symbol_type.rsplit(".", 1)[-1].upper()
-        if (
-            symbol.name
-            and (
-                plc_type in supported_types
-                or plc_type.startswith(("STRING(", "WSTRING("))
-            )
-        ):
+        if symbol.name and is_supported_scalar_type(symbol.symbol_type):
             result.append((symbol.name, symbol.symbol_type))
     return result

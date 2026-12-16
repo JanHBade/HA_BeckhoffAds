@@ -7,7 +7,7 @@ from .const import DOMAIN
 from .coordinator import BeckhoffAdsCoordinator
 
 
-PLATFORMS = ["sensor", "binary_sensor"]
+PLATFORMS = ["sensor", "binary_sensor", "switch", "number"]
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the integration from YAML (not supported)."""

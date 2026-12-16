@@ -12,9 +12,10 @@
       },
       "symbols": {
         "title": "Select PLC symbols",
-        "description": "Choose scalar PLC symbols to expose as Home Assistant sensors.",
+        "description": "Choose symbols to expose. Only explicitly writable symbols can change PLC values.",
         "data": {
-          "symbols": "PLC symbols"
+          "symbols": "PLC symbols",
+          "writable_symbols": "Allow writing to these PLC symbols"
         }
       }
     },
@@ -24,7 +25,9 @@
     "error": {
       "cannot_connect": "Could not connect to the ADS target or load its symbols. Check the address, AMS Net ID, port, and ADS route.",
       "no_symbols_found": "The target replied, but no supported scalar symbols were found.",
-      "no_symbols_selected": "Select at least one PLC symbol."
+      "no_symbols_selected": "Select at least one PLC symbol.",
+      "invalid_writable_symbols": "Only BOOL and numeric symbols can be writable.",
+      "writable_symbols_must_be_selected": "Writable symbols must also be selected as PLC symbols."
     }
   },
   "options": {
@@ -40,16 +43,19 @@
       },
       "symbols": {
         "title": "Select PLC symbols",
-        "description": "Choose the scalar PLC symbols exposed as sensors.",
+        "description": "Choose symbols to expose. Only explicitly writable symbols can change PLC values.",
         "data": {
-          "symbols": "PLC symbols"
+          "symbols": "PLC symbols",
+          "writable_symbols": "Allow writing to these PLC symbols"
         }
       }
     },
     "error": {
       "cannot_connect": "Could not connect to the ADS target or load its symbols. Check the address, AMS Net ID, port, and ADS route.",
       "no_symbols_found": "The target replied, but no supported scalar symbols were found.",
-      "no_symbols_selected": "Select at least one PLC symbol."
+      "no_symbols_selected": "Select at least one PLC symbol.",
+      "invalid_writable_symbols": "Only BOOL and numeric symbols can be writable.",
+      "writable_symbols_must_be_selected": "Writable symbols must also be selected as PLC symbols."
     }
   }
 }
