@@ -14,6 +14,33 @@ from .const import CONF_SYMBOLS, DOMAIN
 from .coordinator import BeckhoffAdsCoordinator
 
 
+def _icon_for_plc_type(plc_type: str) -> str:
+    """Return a sensible default icon for a PLC scalar type."""
+    type_name = plc_type.rsplit(".", 1)[-1].upper()
+    if type_name == "BOOL":
+        return "mdi:led-off"
+    if type_name in {
+        "BYTE",
+        "SINT",
+        "USINT",
+        "WORD",
+        "INT",
+        "UINT",
+        "DWORD",
+        "DINT",
+        "UDINT",
+        "LWORD",
+        "LINT",
+        "ULINT",
+    }:
+        return "mdi:counter"
+    if type_name in {"REAL", "LREAL"}:
+        return "mdi:gauge"
+    if type_name.startswith(("STRING", "WSTRING")):
+        return "mdi:form-textbox"
+    return "mdi:variable"
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -21,9 +48,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors for the selected PLC symbols."""
     coordinator: BeckhoffAdsCoordinator = hass.data[DOMAIN][entry.entry_id]
+    symbols = entry.options.get(CONF_SYMBOLS, entry.data[CONF_SYMBOLS])
     async_add_entities(
         BeckhoffAdsSensor(coordinator, entry, name, plc_type)
-        for name, plc_type in entry.data[CONF_SYMBOLS].items()
+        for name, plc_type in symbols.items()
+        if plc_type.rsplit(".", 1)[-1].upper() != "BOOL"
     )
 
 
@@ -42,6 +71,7 @@ class BeckhoffAdsSensor(CoordinatorEntity[BeckhoffAdsCoordinator], SensorEntity)
         self._symbol_name = symbol_name
         self._attr_unique_id = f"{entry.unique_id}_{symbol_name}"
         self._attr_name = symbol_name
+        self._attr_icon = _icon_for_plc_type(plc_type)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.unique_id)},
             manufacturer="Beckhoff",

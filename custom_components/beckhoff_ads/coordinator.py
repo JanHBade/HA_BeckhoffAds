@@ -13,7 +13,13 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .const import CONF_AMS_NET_ID, CONF_SYMBOLS, DOMAIN
+from .const import (
+    CONF_AMS_NET_ID,
+    CONF_SCAN_INTERVAL,
+    CONF_SYMBOLS,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+)
 
 
 class BeckhoffAdsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -26,12 +32,16 @@ class BeckhoffAdsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_AMS_NET_ID, entry.data[CONF_AMS_NET_ID]
         )
         self.port = entry.options.get(CONF_PORT, entry.data[CONF_PORT])
-        self.symbols = entry.data[CONF_SYMBOLS]
+        self.symbols = entry.options.get(CONF_SYMBOLS, entry.data[CONF_SYMBOLS])
         super().__init__(
             hass,
             logger=logging.getLogger(__name__),
             name=DOMAIN,
-            update_interval=timedelta(seconds=30),
+            update_interval=timedelta(
+                seconds=entry.options.get(
+                    CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
+                )
+            ),
         )
 
     async def _async_update_data(self) -> dict[str, Any]:
