@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to a Beckhoff ADS target",
+        "description": "Enter the target address and PLC runtime ADS port.",
+        "data": {
+          "host": "Target IP address or hostname",
+          "ams_net_id": "Target AMS Net ID",
+          "port": "PLC runtime ADS port"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This Beckhoff ADS target is already configured."
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the ADS target. Check the address, AMS Net ID, port, and ADS route."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Beckhoff ADS connection",
+        "data": {
+          "host": "Target IP address or hostname",
+          "ams_net_id": "Target AMS Net ID",
+          "port": "PLC runtime ADS port"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "domain": "beckhoff_ads",
+  "name": "Beckhoff ADS",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/marcinwadon/beckhoff_ads",
+  "iot_class": "local_polling",
+  "requirements": ["pyads>=3.4.0"],
+  "version": "0.1.0"
+}
