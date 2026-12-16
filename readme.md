@@ -11,7 +11,15 @@ Für die Zugriffe wird pyAds genutzt: https://pyads.readthedocs.io/en/latest/ind
 
 - IPC with runnig PLC Project
 
-## Funktionen
+## Aktueller Stand
+
+- Manuelle Konfiguration eines ADS-Ziels mit Verbindungstest
+- Auswahl unterstützter skalarer PLC-Symbole beim Einrichten
+- Ausgewählte Symbole werden als schreibgeschützte Home-Assistant-Sensoren alle 30 Sekunden gelesen
+
+Automatische Netzwerksuche, Symbolfilter außerhalb der Auswahl und Schreibzugriffe sind noch nicht implementiert.
+
+## Geplante Funktionen
 
 - Scannen vom Netzwerk nach Ads Zielen
     - Ports unter https://infosys.beckhoff.com/content/1031/tc3_ads_intro/115824651.html?id=5265522666349586466 beachten

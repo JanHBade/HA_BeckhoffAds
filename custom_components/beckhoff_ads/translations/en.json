@@ -9,13 +9,22 @@
           "ams_net_id": "Target AMS Net ID",
           "port": "PLC runtime ADS port"
         }
+      },
+      "symbols": {
+        "title": "Select PLC symbols",
+        "description": "Choose scalar PLC symbols to expose as Home Assistant sensors.",
+        "data": {
+          "symbols": "PLC symbols"
+        }
       }
     },
     "abort": {
       "already_configured": "This Beckhoff ADS target is already configured."
     },
     "error": {
-      "cannot_connect": "Could not connect to the ADS target. Check the address, AMS Net ID, port, and ADS route."
+      "cannot_connect": "Could not connect to the ADS target or load its symbols. Check the address, AMS Net ID, port, and ADS route.",
+      "no_symbols_found": "The target replied, but no supported scalar symbols were found.",
+      "no_symbols_selected": "Select at least one PLC symbol."
     }
   },
   "options": {
