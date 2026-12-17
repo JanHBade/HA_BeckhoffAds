@@ -1,7 +1,10 @@
 """Diagnose a Beckhoff ADS connection without Home Assistant."""
 
 import argparse
+import csv
 import sys
+from pathlib import Path
+from typing import Any
 
 
 def _positive_int(value: str) -> int:
@@ -35,6 +38,12 @@ def main() -> int:
         "--symbols",
         action="store_true",
         help="also upload and list PLC symbols; does not read or write PLC values",
+    )
+    parser.add_argument(
+        "--symbols-csv",
+        type=Path,
+        metavar="FILE",
+        help="write all uploaded PLC symbols to this CSV file",
     )
     parser.add_argument(
         "--limit",
@@ -107,17 +116,21 @@ def main() -> int:
                 _print_connection_hints(args.host)
                 return 1
 
-            if args.symbols:
+            if args.symbols or args.symbols_csv:
                 try:
                     symbols = plc.get_all_symbols()
                     print(f"PLC symbols found: {len(symbols)}")
-                    for symbol in symbols[: args.limit]:
-                        details = f"{symbol.name} [{symbol.symbol_type}]"
-                        if symbol.comment:
-                            details += f" - {symbol.comment}"
-                        print(f"  {details}")
-                    if len(symbols) > args.limit:
-                        print(f"  ... {len(symbols) - args.limit} more")
+                    if args.symbols:
+                        for symbol in symbols[: args.limit]:
+                            details = f"{symbol.name} [{symbol.symbol_type}]"
+                            if symbol.comment:
+                                details += f" - {symbol.comment}"
+                            print(f"  {details}")
+                        if len(symbols) > args.limit:
+                            print(f"  ... {len(symbols) - args.limit} more")
+                    if args.symbols_csv:
+                        _write_symbols_csv(args.symbols_csv, symbols)
+                        print(f"Symbol CSV written: {args.symbols_csv}")
                 except Exception as err:
                     print(
                         f"Symbol upload failed: {type(err).__name__}: {err}",
@@ -136,6 +149,30 @@ def main() -> int:
 
     print("ADS diagnostic completed successfully.")
     return 0
+
+
+def _write_symbols_csv(path: Path, symbols: list[Any]) -> None:
+    """Write symbol metadata to a UTF-8 CSV that opens cleanly in Excel."""
+    fieldnames = (
+        "name",
+        "symbol_type",
+        "comment",
+        "index_group",
+        "index_offset",
+    )
+    with path.open("w", encoding="utf-8-sig", newline="") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+        writer.writeheader()
+        for symbol in symbols:
+            writer.writerow(
+                {
+                    "name": symbol.name,
+                    "symbol_type": symbol.symbol_type,
+                    "comment": symbol.comment,
+                    "index_group": symbol.index_group,
+                    "index_offset": symbol.index_offset,
+                }
+            )
 
 
 def _print_connection_hints(host: str) -> None:

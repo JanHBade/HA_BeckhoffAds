@@ -1,6 +1,5 @@
 """Config flow for the Beckhoff ADS integration."""
 
-import pyads
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -279,6 +278,8 @@ class BeckhoffAdsOptionsFlow(config_entries.OptionsFlow):
 
 def _test_connection(host: str, ams_net_id: str, port: int) -> None:
     """Open an ADS connection and query the target device information."""
+    import pyads
+
     with pyads.Connection(ams_net_id, port, ip_address=host) as plc:
         plc.read_device_info()
 
@@ -287,6 +288,8 @@ def _get_supported_symbols(
     host: str, ams_net_id: str, port: int
 ) -> list[tuple[str, str]]:
     """Return supported scalar symbols and their PLC types from the target."""
+    import pyads
+
     with pyads.Connection(ams_net_id, port, ip_address=host) as plc:
         symbols = plc.get_all_symbols()
 

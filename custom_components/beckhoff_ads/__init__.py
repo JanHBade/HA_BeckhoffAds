@@ -1,10 +1,11 @@
 """The Beckhoff ADS integration."""
 
+import importlib
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
-from .coordinator import BeckhoffAdsCoordinator
 
 
 PLATFORMS = ["sensor", "binary_sensor", "switch", "number"]
@@ -17,9 +18,20 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Beckhoff ADS from a config entry."""
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
-    coordinator = BeckhoffAdsCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
+    coordinator_module = await hass.async_add_executor_job(
+        importlib.import_module, f"{__package__}.coordinator"
+    )
+    coordinator_type = coordinator_module.BeckhoffAdsCoordinator
+    coordinator = coordinator_type(hass, entry)
+    entry.async_on_unload(coordinator.async_stop)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    await coordinator.async_start()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except Exception:
+        await coordinator.async_stop()
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        raise
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

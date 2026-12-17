@@ -16,7 +16,8 @@ Für die Zugriffe wird pyAds genutzt: https://pyads.readthedocs.io/en/latest/ind
 - Manuelle Konfiguration eines ADS-Ziels mit Verbindungstest
 - Auswahl unterstützter skalarer PLC-Symbole beim Einrichten
 - BOOL-Symbole werden als Ein/Aus-Entitäten, numerische und Textsymbole als Sensoren angelegt
-- Das Abfrageintervall ist einstellbar (Standard: 30 Sekunden)
+- BOOL- und numerische Symbole verwenden ADS-On-Change-Notifications, sofern der Zieltyp dies unterstützt
+- Polling bleibt als Fallback für nicht notification-fähige Symbole und zur Verbindungsprüfung verfügbar; das Intervall ist einstellbar (Standard: 30 Sekunden)
 - Schreibzugriff ist pro BOOL- oder numerischem Symbol separat freizugeben; Werte werden gegen den PLC-Datentyp geprüft
 
 ## PLC-Symbole: Umfang und Diagnose
@@ -30,7 +31,7 @@ Die Integration fragt mit `pyads.Connection.get_all_symbols()` die vom ADS-Ziel 
 
 Arrays, Strukturen/UDTs, Enum-Typen sowie Zeit- und Datums-Typen wie TIME, TOD und DT werden derzeit nicht angeboten. Arrays und Strukturen benötigen eine eigene Abbildung; bei Enum- und Zeittypen muss die Konvertierung noch ergänzt werden.
 
-Um zu prüfen, ob ein Symbol vom ADS-Ziel geliefert oder erst von der Integration herausgefiltert wird, kann die pyads-Symbolliste separat ausgegeben werden:
+Um zu prüfen, ob ein Symbol vom ADS-Ziel geliefert oder erst von der Integration herausgefiltert wird, kann die pyads-Symbolliste separat ausgegeben werden (im venv mit pyAds installiert):
 
 ```sh
 ./bin/python diagnose_ads_connection.py --host <PLC-IP> --ams-net-id <AMS-NET-ID> --symbols --limit 1000
