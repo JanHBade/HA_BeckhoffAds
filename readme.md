@@ -10,6 +10,7 @@ Für die Zugriffe wird pyAds genutzt: https://pyads.readthedocs.io/en/latest/ind
 ## Vorraussetzungen
 
 - IPC with runnig PLC Project
+- Auf dem IPC: ![Ads Route](AdsRoute.png)
 
 ## Aktueller Stand
 
