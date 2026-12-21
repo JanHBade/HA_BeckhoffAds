@@ -2,8 +2,10 @@
 
 import argparse
 import csv
+import importlib.util
 import sys
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 
@@ -44,6 +46,17 @@ def main() -> int:
         type=Path,
         metavar="FILE",
         help="write all uploaded PLC symbols to this CSV file",
+    )
+    parser.add_argument(
+        "--ha-symbols",
+        action="store_true",
+        help="list the supported scalar symbols offered by the HA config flow",
+    )
+    parser.add_argument(
+        "--ha-symbols-csv",
+        type=Path,
+        metavar="FILE",
+        help="write the supported scalar symbols offered by HA to this CSV file",
     )
     parser.add_argument(
         "--limit",
@@ -116,7 +129,12 @@ def main() -> int:
                 _print_connection_hints(args.host)
                 return 1
 
-            if args.symbols or args.symbols_csv:
+            if (
+                args.symbols
+                or args.symbols_csv
+                or args.ha_symbols
+                or args.ha_symbols_csv
+            ):
                 try:
                     symbols = plc.get_all_symbols()
                     print(f"PLC symbols found: {len(symbols)}")
@@ -131,6 +149,31 @@ def main() -> int:
                     if args.symbols_csv:
                         _write_symbols_csv(args.symbols_csv, symbols)
                         print(f"Symbol CSV written: {args.symbols_csv}")
+                    if args.ha_symbols or args.ha_symbols_csv:
+                        symbol_helpers = _load_plc_type_helpers()
+                        supported_symbols = symbol_helpers.get_supported_symbols(
+                            plc, pyads, symbols
+                        )
+                        print(
+                            "HA-supported scalar symbols found: "
+                            f"{len(supported_symbols)}"
+                        )
+                        if args.ha_symbols:
+                            for name, plc_type in supported_symbols[: args.limit]:
+                                print(f"  {name} [{plc_type}]")
+                            if len(supported_symbols) > args.limit:
+                                print(
+                                    f"  ... {len(supported_symbols) - args.limit} "
+                                    "more"
+                                )
+                        if args.ha_symbols_csv:
+                            _write_supported_symbols_csv(
+                                args.ha_symbols_csv, supported_symbols
+                            )
+                            print(
+                                "HA-supported symbol CSV written: "
+                                f"{args.ha_symbols_csv}"
+                            )
                 except Exception as err:
                     print(
                         f"Symbol upload failed: {type(err).__name__}: {err}",
@@ -173,6 +216,41 @@ def _write_symbols_csv(path: Path, symbols: list[Any]) -> None:
                     "index_offset": symbol.index_offset,
                 }
             )
+
+
+def _write_supported_symbols_csv(
+    path: Path, symbols: list[tuple[str, str]]
+) -> None:
+    """Write the same names and PLC types offered by the HA config flow."""
+    with path.open("w", encoding="utf-8-sig", newline="") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=("name", "symbol_type"))
+        writer.writeheader()
+        writer.writerows(
+            {"name": name, "symbol_type": plc_type}
+            for name, plc_type in symbols
+        )
+
+
+def _load_plc_type_helpers() -> ModuleType:
+    """Load shared PLC type logic without importing Home Assistant."""
+    module_name = "_beckhoff_ads_plc_types"
+    loaded_module = sys.modules.get(module_name)
+    if loaded_module is not None:
+        return loaded_module
+
+    module_path = (
+        Path(__file__).parent
+        / "custom_components"
+        / "beckhoff_ads"
+        / "plc_types.py"
+    )
+    spec = importlib.util.spec_from_file_location(module_name, module_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not load shared PLC type helpers from {module_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def _print_connection_hints(host: str) -> None:

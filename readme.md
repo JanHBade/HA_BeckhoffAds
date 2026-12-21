@@ -29,12 +29,12 @@ Die Integration fragt mit `pyads.Connection.get_all_symbols()` die vom ADS-Ziel 
 - REAL und LREAL
 - STRING und WSTRING, auch mit Längenangabe
 
-Arrays, Strukturen/UDTs, Enum-Typen sowie Zeit- und Datums-Typen wie TIME, TOD und DT werden derzeit nicht angeboten. Arrays und Strukturen benötigen eine eigene Abbildung; bei Enum- und Zeittypen muss die Konvertierung noch ergänzt werden.
+Arrays und Strukturen/UDTs werden nicht als zusammengesetzte Gesamtwerte angeboten. Die Integration liest zusätzlich die ADS-Datentypinformationen und löst Arrays sowie Struct-Felder rekursiv auf. Unterstützte skalare Blattwerte werden einzeln zur Auswahl angeboten, auch wenn ADS nur das Array oder die Struktur als Gesamtsymbol liefert. Bei `ARRAY [0..3] OF stPower` entstehen beispielsweise separate Pfade für die skalaren Felder jedes Elements. Enum-Typen sowie Zeit- und Datums-Typen wie TIME, TOD und DT werden derzeit nicht angeboten; dafür muss die Konvertierung noch ergänzt werden.
 
-Um zu prüfen, ob ein Symbol vom ADS-Ziel geliefert oder erst von der Integration herausgefiltert wird, kann die pyads-Symbolliste separat ausgegeben werden (im venv mit pyAds installiert):
+Mit `--symbols` wird die rohe ADS-Symbolliste ausgegeben. `--ha-symbols` verwendet dieselbe Erkennung wie der Home-Assistant-Konfigurationsdialog und zeigt die tatsächlich auswählbaren skalaren Symbole und aufgelösten Felder. Beide CSV-Ausgaben sind optional (pyads muss im venv installiert sein):
 
 ```sh
-./bin/python diagnose_ads_connection.py --host <PLC-IP> --ams-net-id <AMS-NET-ID> --symbols --limit 1000
+./bin/python diagnose_ads_connection.py --host <PLC-IP> --ams-net-id <AMS-NET-ID> --symbols --ha-symbols --limit 1000 --symbols-csv plc_symbols.csv --ha-symbols-csv ha_symbols.csv
 ```
 
-Ist das Symbol in dieser Ausgabe enthalten, aber nicht in der Home-Assistant-Auswahl, wird sein Typ derzeit von der Integration nicht unterstützt. Fehlt es auch in der pyads-Ausgabe, stellt das Ziel es nicht über den ADS-Symbol-Upload bereit. Im PLC-Projekt können Symbole unter anderem mit den Attributen [`hide`](https://infosys.beckhoff.com/content/1033/tc3_plc_intro/2529654667.html) und `hide_all_locals` verborgen werden.
+Die rohe CSV enthält ADS-Metadaten; die HA-CSV enthält genau die Symbolpfade und Typen, die der Konfigurationsdialog anbietet. Fehlt ein Symbol auch in der rohen pyads-Ausgabe, stellt das Ziel es nicht über den ADS-Symbol-Upload bereit. Im PLC-Projekt können Symbole unter anderem mit den Attributen [`hide`](https://infosys.beckhoff.com/content/1033/tc3_plc_intro/2529654667.html) und `hide_all_locals` verborgen werden.

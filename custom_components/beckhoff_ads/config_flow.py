@@ -1,5 +1,7 @@
 """Config flow for the Beckhoff ADS integration."""
 
+import logging
+
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -16,7 +18,9 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
-from .plc_types import is_supported_scalar_type, is_writable_type
+from .plc_types import get_supported_symbols, is_writable_type
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class BeckhoffAdsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -35,7 +39,8 @@ class BeckhoffAdsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     user_input[CONF_AMS_NET_ID],
                     user_input[CONF_PORT],
                 )
-            except Exception:
+            except Exception as err:
+                _LOGGER.error("Could not retrieve PLC symbols: %s", err)
                 errors["base"] = "cannot_connect"
             else:
                 if not symbols:
@@ -68,7 +73,7 @@ class BeckhoffAdsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_symbols(self, user_input=None):
-        """Let the user choose scalar PLC symbols to expose as sensors."""
+        """Let the user choose scalar PLC symbols to expose as entities."""
         errors = {}
         if user_input is not None:
             selected_symbols = user_input.get(CONF_SYMBOLS, [])
@@ -149,7 +154,8 @@ class BeckhoffAdsOptionsFlow(config_entries.OptionsFlow):
                     user_input[CONF_AMS_NET_ID],
                     user_input[CONF_PORT],
                 )
-            except Exception:
+            except Exception as err:
+                _LOGGER.error("Could not retrieve PLC symbols: %s", err)
                 errors["base"] = "cannot_connect"
             else:
                 if not symbols:
@@ -287,14 +293,8 @@ def _test_connection(host: str, ams_net_id: str, port: int) -> None:
 def _get_supported_symbols(
     host: str, ams_net_id: str, port: int
 ) -> list[tuple[str, str]]:
-    """Return supported scalar symbols and their PLC types from the target."""
+    """Return symbols offered by the integration's PLC symbol selector."""
     import pyads
 
     with pyads.Connection(ams_net_id, port, ip_address=host) as plc:
-        symbols = plc.get_all_symbols()
-
-    result = []
-    for symbol in symbols:
-        if symbol.name and is_supported_scalar_type(symbol.symbol_type):
-            result.append((symbol.name, symbol.symbol_type))
-    return result
+        return get_supported_symbols(plc, pyads)
